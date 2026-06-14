@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nubank Clone</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f5f5f5;padding-bottom:70px}
+.header{background:#8a05be;padding:40px 20px 20px;color:white}
+.header h1{font-size:22px}
+.saldo{font-size:32px;font-weight:bold;margin:10px 0}
+.card{background:white;border-radius:12px;padding:20px;margin:10px}
+.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:20px;background:white;margin:10px;border-radius:12px}
+.menu-item{text-align:center;cursor:pointer}
+.menu-item .icon{font-size:30px}
+.extrato{padding:20px}
+.extrato-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}
+.btn{background:#8a05be;color:white;padding:15px;border:none;border-radius:8px;width:100%;font-size:16px;cursor:pointer;margin:5px 0}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:white;z-index:1000}
+.modal.active{display:block}
+.modal-header{background:#8a05be;padding:40px 20px 20px;color:white}
+.modal-header .back{font-size:24px;cursor:pointer;margin-bottom:20px}
+.modal-body{padding:20px}
+input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:15px;font-size:16px}
+</style>
+</head>
+<body>
+
+<div id="main">
+<div class="header">
+<h1 id="nomeUsuario" onclick="abrirAdmin()">Olá, 4mzc</h1>
+<div class="saldo" id="saldoDisplay">R$ 15.432,89</div>
+</div>
+
+<div class="card">
+<p id="cardNum">**** **** **** 8842</p>
+<p id="cardLimite">Limite: R$ 8.500,00</p>
+</div>
+
+<div class="menu">
+<div class="menu-item" onclick="abrirPix()"><div class="icon">💸</div><div>Pix</div></div>
+<div class="menu-item" onclick="abrirCartao()"><div class="icon">💳</div><div>Cartão</div></div>
+<div class="menu-item"><div class="icon">📄</div><div>Boleto</div></div>
+<div class="menu-item"><div class="icon">📊</div><div>Investir</div></div>
+</div>
+
+<div class="extrato" id="extratoLista"></div>
+
+<button class="btn" onclick="abrirAdmin()">⚙️ Admin</button>
+</div>
+
+<!-- Modal Cartão -->
+<div class="modal" id="modalCartao">
+<div class="modal-header">
+<div class="back" onclick="fecharCartao()">←</div>
+<h2>Cartão</h2>
+</div>
+<div class="modal-body">
+<p>Número: <span id="cardNumFull">**** **** **** 8842</span></p>
+<p>Bandeira: <span id="cardBandeira">Mastercard</span></p>
+<p>Fatura: R$ <span id="cardFatura">2.350,00</span></p>
+<p>Limite: R$ <span id="cardLimiteFull">8.500,00</span></p>
+<button class="btn" onclick="bloquearCartao()">🔒 Bloquear cartão</button>
+</div>
+</div>
+
+<!-- Modal Pix -->
+<div class="modal" id="modalPix">
+<div class="modal-header">
+<div class="back" onclick="fecharPix()">←</div>
+<h2>Pix</h2>
+</div>
+<div class="modal-body">
+<input type="number" id="pixValor" placeholder="Valor">
+<input type="text" id="pixChave" placeholder="Chave Pix">
+<input type="text" id="pixNome" placeholder="Nome do recebedor">
+<button class="btn" onclick="gerarPix()">Gerar Comprovante</button>
+<div id="comprovante" style="display:none;margin-top:20px;padding:15px;border:2px solid #8a05be;border-radius:8px"></div>
+</div>
+</div>
+
+<!-- Modal Admin -->
+<div class="modal" id="modalAdmin">
+<div class="modal-header">
+<div class="back" onclick="fecharAdmin()">←</div>
+<h2>🔧 Admin</h2>
+</div>
+<div class="modal-body">
+<label>Nome</label>
+<input type="text" id="adminNome" value="4mzc">
+<label>Saldo (R$)</label>
+<input type="number" id="adminSaldo" value="15432.89">
+<label>Limite (R$)</label>
+<input type="number" id="adminLimite" value="8500.00">
+<label>Fatura (R$)</label>
+<input type="number" id="adminFatura" value="2350.00">
+<label>Número do cartão</label>
+<input type="text" id="adminCardNum" value="**** **** **** 8842">
+<label>Bandeira</label>
+<select id="adminBandeira">
+<option>Mastercard</option>
+<option>Visa</option>
+<option>Elo</option>
+</select>
+<button class="btn" onclick="salvarAdmin()">💾 Salvar</button>
+<button class="btn" onclick="gerarNotificacao()" style="background:#ff9800">🔔 Testar Notificação</button>
+</div>
+</div>
+
+<script>
+// Dados
+let dados = {
+nome: "4mzc",
+saldo: 15432.89,
+limite: 8500.00,
+fatura: 2350.00,
+cardNum: "**** **** **** 8842",
+bandeira: "Mastercard",
+vencimento: "15/07/2026"
+};
+
+let extrato = [
+{tipo:"entrada",desc:"Transferência recebida",valor:450.00,data:"14/06"},
+{tipo:"saida",desc:"iFood",valor:-32.50,data:"14/06"},
+{tipo:"saida",desc:"Uber",valor:-18.90,data:"13/06"},
+{tipo:"entrada",desc:"Salário",valor:5200.00,data:"12/06"},
+{tipo:"saida",desc:"Netflix",valor:-39.90,data:"11/06"}
+];
+
+// Inicializar
+function atualizarTela() {
+document.getElementById("nomeUsuario").textContent = "Olá, " + dados.nome;
+document.getElementById("saldoDisplay").textContent = "R$ " + dados.saldo.toFixed(2);
+document.getElementById("cardNum").textContent = dados.cardNum;
+document.getElementById("cardLimite").textContent = "Limite: R$ " + dados.limite.toFixed(2);
+document.getElementById("cardNumFull").textContent = dados.cardNum;
+document.getElementById("cardBandeira").textContent = dados.bandeira;
+document.getElementById("cardFatura").textContent = dados.fatura.toFixed(2);
+document.getElementById("cardLimiteFull").textContent = dados.limite.toFixed(2);
+carregarExtrato();
+}
+
+function carregarExtrato() {
+let html = '<div class="
